@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Open in Claude Code</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fff; --fg:#1d1d1f; --mute:#5f6368; --box:#f4f4f5; --line:#d9d9de; --btn:#1f4fd8; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#18181a; --fg:#f0f0f2; --mute:#a5a5ad; --box:#232326; --line:#3a3a40; --btn:#3563e9; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui, sans-serif; }
+  main { max-width:680px; margin:0 auto; padding:48px 20px; }
+  h1 { font-size:24px; margin:0 0 8px; }
+  p { color:var(--mute); margin:0 0 20px; }
+  pre { background:var(--box); border:1px solid var(--line); border-radius:8px; padding:16px; margin:24px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; font:14px/1.5 ui-monospace, monospace; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; }
+  a.btn, button { font:inherit; font-weight:600; padding:10px 18px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--fg); cursor:pointer; text-decoration:none; }
+  a.btn { background:var(--btn); border-color:var(--btn); color:#fff; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Someone wants your opinion</h1>
+  <p id="note">Read the question below, then open it in the Claude desktop app. Nothing is sent until you press Enter there.</p>
+  <div class="row" id="actions">
+    <a class="btn" id="open">Open in Claude Code</a>
+    <button type="button" id="copy">Copy question</button>
+  </div>
+  <pre id="question"></pre>
+</main>
+<script>
+  // The question lives after the "#", which browsers do not send to the server.
+  const $ = id => document.getElementById(id);
+  function render() {
+    let text = "";
+    try {
+      const b64 = location.hash.slice(1).replace(/-/g, "+").replace(/_/g, "/");
+      const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+      text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch { text = ""; }
+    const ok = text.trim() !== "";
+    $("title").textContent = ok ? "Someone wants your opinion" : "This link is incomplete";
+    $("note").textContent = ok
+      ? "Read the question below, then open it in the Claude desktop app. Nothing is sent until you press Enter there."
+      : "The question is missing or was cut off. Ask the sender to send it again.";
+    $("actions").hidden = $("question").hidden = !ok;
+    $("question").textContent = text;
+    if (ok) $("open").href = "claude://code/new?q=" + encodeURIComponent(text);
+    else $("open").removeAttribute("href");
+  }
+  $("copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("question").textContent); $("copy").textContent = "Copied"; }
+    catch { $("copy").textContent = "Copy failed"; }
+  });
+  addEventListener("hashchange", render);
+  render();
+</script>
+</body>
+</html>
